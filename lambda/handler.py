@@ -28,6 +28,11 @@ try:
 except Exception:
     AIRLABS_API_KEY = os.environ.get("AIRLABS_API_KEY", "")
 
+try:
+    TICKETMASTER_API_KEY = get_secret("airoinsights-ticketmaster-api-key")
+except Exception:
+    TICKETMASTER_API_KEY = os.environ.get("TICKETMASTER_API_KEY", "")
+
 
 # ── S3 helpers ────────────────────────────────────────────────────────────────
 
@@ -113,6 +118,47 @@ def fetch_airlabs_flights(iata: str) -> list:
     except requests.ConnectionError:
         print(f"[airlabs] Connection error for iata={iata}.")
         return []
+
+
+# ── Ticketmaster ─────────────────────────────────────────────────────────────
+
+_COUNTRY_CODE_MAP = {
+    "Switzerland": "CH", "Germany": "DE", "France": "FR", "UK": "GB",
+    "Spain": "ES", "Italy": "IT", "Austria": "AT", "Netherlands": "NL",
+    "Belgium": "BE", "Czech Republic": "CZ", "Poland": "PL", "Hungary": "HU",
+    "Denmark": "DK", "Sweden": "SE", "Norway": "NO", "Finland": "FI",
+    "Portugal": "PT", "Ireland": "IE", "Greece": "GR", "Turkey": "TR",
+}
+
+
+def fetch_ticketmaster_events(city: str, country_code: str, page_size: int = 20) -> dict:
+    if not TICKETMASTER_API_KEY:
+        raise RuntimeError("[ticketmaster] API key missing.")
+
+    resp = requests.get(
+        "https://app.ticketmaster.com/discovery/v2/events.json",
+        params={
+            "apikey": TICKETMASTER_API_KEY,
+            "city": city,
+            "countryCode": country_code,
+            "size": page_size,
+            "sort": "date,asc",
+        },
+        timeout=30,
+    )
+
+    if resp.status_code == 401:
+        raise RuntimeError("[ticketmaster] Invalid API key (401).")
+    if resp.status_code == 429:
+        print(f"[ticketmaster] Rate limited for {city}.")
+        return {}
+    if not resp.ok:
+        print(f"[ticketmaster] HTTP {resp.status_code} for {city} — skipping.")
+        return {}
+
+    data = resp.json()
+    print(f"[ticketmaster] Fetched events for {city}: HTTP {resp.status_code}")
+    return data
 
 
 # ── Open-Meteo ────────────────────────────────────────────────────────────────
@@ -284,5 +330,51 @@ def lambda_handler(event, context):
         except Exception as e:
             print(f"[weather] Failed for {loc.get('name')}: {e}")
             results.append({"type": "weather", "location": loc.get("name"), "error": str(e)})
+
+    # ── Ticketmaster Events → Bronze ──────────────────────────────────────────
+    for loc in locations:
+        try:
+            city        = loc.get("name", "")
+            country     = loc.get("country", "")
+            country_code = _COUNTRY_CODE_MAP.get(country, loc.get("country_code", ""))
+
+            if use_mock:
+                print(f"[ticketmaster] MOCK MODE for {city}")
+                raw = {
+                    "_embedded": {
+                        "events": [
+                            {"name": f"Mock Event {city}", "id": f"mock_{city}_1",
+                             "dates": {"start": {"localDate": "2026-06-10", "localTime": "20:00:00"}},
+                             "classifications": [{"segment": {"name": "Music"}}]},
+                        ]
+                    },
+                    "page": {"totalElements": 1, "totalPages": 1, "size": 20, "number": 0},
+                    "mock_data": True,
+                }
+            else:
+                raw = fetch_ticketmaster_events(city, country_code)
+
+            if not raw:
+                results.append({"type": "events", "city": city, "count": 0})
+                continue
+
+            key = make_s3_key("events", date=now, city=city, tier="raw")
+            upload_to_s3(
+                BRONZE_BUCKET, key,
+                wrap_payload(
+                    "ticketmaster_events_mock" if use_mock else "ticketmaster_events",
+                    raw,
+                    {"city": city, "country": country, "country_code": country_code,
+                     "is_mock": use_mock},
+                ),
+            )
+            embedded   = raw.get("_embedded", {})
+            event_list = embedded.get("events", [])
+            results.append({"type": "events", "city": city,
+                            "count": len(event_list), "s3_key": key, "mocked": use_mock})
+
+        except Exception as e:
+            print(f"[ticketmaster] Failed for {loc.get('name')}: {e}")
+            results.append({"type": "events", "city": loc.get("name"), "error": str(e)})
 
     return {"status": "ok", "saved": results}
