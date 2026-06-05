@@ -27,6 +27,7 @@ import boto3
 
 from transformers.flights import transform_flights
 from transformers.weather import transform_weather
+from transformers.events import transform_events
 
 # ---------------------------------------------------------------------------
 # Setup
@@ -42,10 +43,12 @@ BRONZE_BUCKET = os.environ.get("BRONZE_BUCKET", "airoinsights-bronze-588863")
 # Maps the "source" field in the bronze JSON to its transformer function.
 # The ingestor Lambda uses these exact source names.
 TRANSFORMERS = {
-    "airlabs_flights":           transform_flights,
-    "airlabs_flights_mock":      transform_flights,
-    "open_meteo_weather":        transform_weather,
-    "open_meteo_weather_mock":   transform_weather,
+    "airlabs_flights":            transform_flights,
+    "airlabs_flights_mock":       transform_flights,
+    "open_meteo_weather":         transform_weather,
+    "open_meteo_weather_mock":    transform_weather,
+    "ticketmaster_events":        transform_events,
+    "ticketmaster_events_mock":   transform_events,
 }
 
 

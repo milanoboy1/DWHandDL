@@ -1,3 +1,15 @@
+module "gold" {
+  source = "./gold"
+
+  exec_role_arn         = aws_iam_role.exec.arn
+  silver_bucket_name    = var.silver_bucket_name
+  silver_bucket_arn     = aws_s3_bucket.silver.arn
+  silver_bucket_id      = aws_s3_bucket.silver.id
+  glue_database_name    = aws_glue_catalog_database.airoinsights.name
+  athena_workgroup_name = aws_athena_workgroup.airoinsights.name
+}
+
+
 terraform {
   required_providers {
     aws     = { source = "hashicorp/aws",       version = "~> 5.0" }

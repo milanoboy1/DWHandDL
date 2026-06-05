@@ -121,24 +121,39 @@ resource "aws_glue_catalog_table" "silver_flights" {
       }
     }
 
-    columns { name = "flight_iata"          type = "string"  }
-    columns { name = "departure_iata"       type = "string"  }
-    columns { name = "arrival_iata"         type = "string"  }
-    columns { name = "airline_iata"         type = "string"  }
-    columns { name = "airline_icao"         type = "string"  }
-    columns { name = "aircraft_type"        type = "string"  }
-    columns { name = "flight_status"        type = "string"  }
-    columns { name = "departure_time"       type = "string"  }
-    columns { name = "arrival_time"         type = "string"  }
-    columns { name = "departure_actual"     type = "string"  }
-    columns { name = "arrival_actual"       type = "string"  }
-    columns { name = "departure_delay_min"  type = "int"     }
-    columns { name = "arrival_delay_min"    type = "int"     }
-    columns { name = "duration_minutes"     type = "int"     }
-    columns { name = "delayed_flag"         type = "int"     }
-    columns { name = "source_iata"          type = "string"  }
-    columns { name = "is_mock"              type = "boolean" }
-    columns { name = "ingested_at_utc"      type = "string"  }
+    columns { name = "flight_iata" }
+    columns { name = "departure_iata" }
+    columns { name = "arrival_iata" }
+    columns { name = "airline_iata" }
+    columns { name = "airline_icao" }
+    columns { name = "aircraft_type" }
+    columns { name = "flight_status" }
+    columns { name = "departure_time" }
+    columns { name = "arrival_time" }
+    columns { name = "departure_actual" }
+    columns { name = "arrival_actual" }
+    columns {
+      name = "departure_delay_min"
+      type = "int"
+    }
+    columns {
+      name = "arrival_delay_min"
+      type = "int"
+    }
+    columns {
+      name = "duration_minutes"
+      type = "int"
+    }
+    columns {
+      name = "delayed_flag"
+      type = "int"
+    }
+    columns { name = "source_iata" }
+    columns {
+      name = "is_mock"
+      type = "boolean"
+    }
+    columns { name = "ingested_at_utc" }
   }
 }
 
@@ -187,25 +202,55 @@ resource "aws_glue_catalog_table" "silver_weather" {
     }
 
     # Shared columns
-    columns { name = "record_type"          type = "string"  }
-    columns { name = "latitude"             type = "double"  }
-    columns { name = "longitude"            type = "double"  }
-    columns { name = "is_mock"              type = "boolean" }
-    columns { name = "ingested_at_utc"      type = "string"  }
+    columns { name = "record_type" }
+    columns {
+      name = "latitude"
+      type = "double"
+    }
+    columns {
+      name = "longitude"
+      type = "double"
+    }
+    columns {
+      name = "is_mock"
+      type = "boolean"
+    }
+    columns { name = "ingested_at_utc" }
 
     # Hourly columns (null for daily records)
-    columns { name = "observation_time"     type = "string"  }
-    columns { name = "temperature_c"        type = "double"  }
-    columns { name = "humidity_pct"         type = "double"  }
-    columns { name = "precipitation_mm"     type = "double"  }
-    columns { name = "wind_speed_kmh"       type = "double"  }
+    columns { name = "observation_time" }
+    columns {
+      name = "temperature_c"
+      type = "double"
+    }
+    columns {
+      name = "humidity_pct"
+      type = "double"
+    }
+    columns {
+      name = "precipitation_mm"
+      type = "double"
+    }
+    columns {
+      name = "wind_speed_kmh"
+      type = "double"
+    }
 
     # Daily columns (null for hourly records)
-    columns { name = "forecast_date"        type = "string"  }
-    columns { name = "weather_code"         type = "int"     }
-    columns { name = "weather_description"  type = "string"  }
-    columns { name = "temperature_max_c"    type = "double"  }
-    columns { name = "temperature_min_c"    type = "double"  }
+    columns { name = "forecast_date" }
+    columns {
+      name = "weather_code"
+      type = "int"
+    }
+    columns { name = "weather_description" }
+    columns {
+      name = "temperature_max_c"
+      type = "double"
+    }
+    columns {
+      name = "temperature_min_c"
+      type = "double"
+    }
   }
 }
 
